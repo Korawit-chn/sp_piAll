@@ -3,7 +3,7 @@
 
     python3 device_agent.py
 
-A CLIENT, not a library. It sits next to dht22.py, C5A.py, relay_control.py and
+A CLIENT, not a library. It sits next to dht22.py, C5A.py, mist_relay_control.py and
 fan_control.py, and it is the one that runs on EVERY Pi regardless of what
 hardware is attached. pi_common/ is what all of them import; this is not part of
 it.
@@ -60,15 +60,15 @@ HEARTBEAT_SECONDS = float(os.environ.get("SP_AGENT_INTERVAL", 60))
 
 BACKEND_PORT = int(os.environ.get("SP_BACKEND_PORT", 5000))
 
-# The Pi is FLAT. The repo splits code into "PI sensor" and "Pi Actuator" only
+# The Pi is FLAT. The repo splits code into pi/sensor and pi/actuator only
 # to say which files go to which kind of device; on the Pi itself there is one
 # directory holding every script, its config, and the pi_common/ lib folder:
 #
-#     dht22.py  C5A.py  relay_control.py  fan_control.py  device_agent.py
+#     dht22.py  C5A.py  mist_relay_control.py  fan_control.py  device_agent.py
 #     config_dht22.txt  networkList.txt  device_uuid.txt
 #     pi_common/
 #
-# Anchored to this file's own folder, exactly like relay_control.py and
+# Anchored to this file's own folder, exactly like mist_relay_control.py and
 # fan_control.py. There is one device_uuid.txt and one networkList.txt per Pi,
 # by layout rather than by symlink.
 BASE_DIR = Path(__file__).resolve().parent

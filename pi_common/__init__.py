@@ -2,7 +2,7 @@
 
 ONE LIB FOLDER. This was two - `sensorVPD` in the sensor tree and `pi_common`
 next to it - and that boundary only ever existed because the repo splits code
-into "PI sensor" and "Pi Actuator" to say which files go to which device. The
+into pi/sensor and pi/actuator to say which files go to which device. The
 Pi itself is flat, so the split does not survive deployment and neither should
 the lib.
 
@@ -13,7 +13,7 @@ Merging them removed the seams it had grown: config parsing was in both
 
     C5A.py             wind sensor
     dht22.py           temperature / humidity sensor
-    relay_control.py   mist maker      (+ mist_trigger.py, one pulse per run)
+    mist_relay_control.py  mist maker      (+ mist_trigger.py, one pulse per run)
     fan_control.py     fan
     device_agent.py    liveness + clock, on every Pi
     sync_clock.py      boot-time clock step, root, once
@@ -32,6 +32,12 @@ the sensor scripts. They live here because the folder is the Pi's one lib, not
 because the mister needs them - an actuator deliberately has no offline cache,
 no clock sync, no tick scheduler and no background thread, because a command is
 not data.
+
+WHAT IS ACTUATOR-ONLY
+`responses` is imported only by the mist and fan clients. It stamps the moment
+the hardware switched and queues it for the backend. It is the one thing an
+actuator keeps through an outage, because a switch time is a fact, not a
+command that goes stale.
 """
 
 # --- shared by every client ---
@@ -57,6 +63,9 @@ from .samplingLoop import SamplingLoop
 from .scheduler import TickScheduler
 from .vpd import vpd_kpa
 
+# --- actuators only ---
+from . import responses
+
 __all__ = [
     "clock", "config", "discovery", "identity",
     "Clock", "probe", "read_boot_id", "read_uptime",
@@ -65,4 +74,5 @@ __all__ = [
     "get_device_uuid",
     "cache", "client", "samplingLoop", "scheduler", "vpd",
     "BackendClient", "SamplingLoop", "TickScheduler", "vpd_kpa",
+    "responses",
 ]

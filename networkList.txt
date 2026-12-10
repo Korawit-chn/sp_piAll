@@ -3,13 +3,11 @@
 # rescanned.
 #
 # THIS IS A TEMPLATE. Copy it into the Pi's directory - the flat one holding the
-# scripts and the sensorVPD/ and pi_common/ lib folders:
+# scripts and the pi_common/ lib folder (INSTALL.md step 5 does this).
 #
-#     cp "PI env/networkList.txt" ~/sp_dashboard/
-#
-# ONE FILE PER PI. Every client on the box reads it: the sensors, the mister and
-# the device agent. There is nothing to keep in step, because the repo's
-# "PI sensor" / "Pi Actuator" split does not survive deployment.
+# ONE FILE PER PI. Every client on the box reads it: the sensors, the mister, the
+# fan and the device agent. There is nothing to keep in step, because the repo's
+# pi/sensor / pi/actuator split does not survive deployment.
 #
 # $SENSOR_NETWORK_LIST / $MIST_NETWORK_LIST / $SP_NETWORK_LIST override it per
 # service, which is useful on the bench and nowhere else.

@@ -2,7 +2,7 @@
 # The ONLY thing that reports device liveness. Install on every Pi - sensor,
 # actuator, or both:
 #
-#   sudo cp "PI env/deploy/device-agent.service" /etc/systemd/system/
+#   sudo cp deploy/device-agent.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now device-agent
 #

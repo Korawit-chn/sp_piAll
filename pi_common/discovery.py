@@ -33,7 +33,7 @@ def resolve_network_list(path, env_var=None):
     networkList.txt per machine, and every client resolves it to the same file
     by layout. No search order, no machine-wide copy under /etc, no symlink
     between folders: those all existed to reconcile the two per-folder copies
-    that the repo's "PI sensor" / "Pi Actuator" split used to imply, and the
+    that the repo's pi/sensor / pi/actuator split used to imply, and the
     split does not survive deployment.
 
     The env override stays because it is how you point one client at a

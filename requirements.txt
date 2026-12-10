@@ -1,0 +1,26 @@
+# Everything a Raspberry Pi needs, sensor or actuator.
+#
+#     python3 -m venv ~/venv
+#     ~/venv/bin/pip install -r requirements.txt
+#
+# That is the whole install. pi_common/ is a plain lib folder sitting next to
+# the scripts in the Pi's one flat directory, so it is importable with no
+# packaging step - `python -m` and a plain `python script.py`
+# both put that directory first on sys.path.
+
+requests
+
+# --- sensor Pis, and the mist maker ---
+# adafruit-blinka is also what mist_trigger.py uses to pulse the relay pin.
+# Harmless everywhere else: pure-Python wheels, imported only when the script
+# that needs them runs.
+adafruit-circuitpython-dht
+adafruit-blinka
+pyserial
+
+# --- fan Pis only ---
+# fan_control.py also needs the pigpio DAEMON, which is a system package, not a
+# wheel:
+#     sudo apt install pigpio
+#     sudo systemctl enable --now pigpiod
+pigpio

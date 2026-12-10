@@ -1,7 +1,7 @@
 """The `key: value` config format every client on the Pi reads.
 
 Was split across pi_common/config.py and sensorVPD/configReader.py, which is
-the same file boundary the repo's "PI sensor" / "Pi Actuator" split created and
+the same file boundary the repo's pi/sensor / pi/actuator split created and
 the flat Pi layout removed.
 """
 
