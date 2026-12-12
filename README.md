@@ -17,7 +17,8 @@ Deployed flat on the Pi alongside the node scripts from the other two repos.
 | Path | |
 |------|--|
 | `pi_common/` | The library every client imports: config parsing, backend discovery, the offline cache, the epoch-anchored tick scheduler, the sampling loop, clock measurement, device identity, VPD. |
-| `device_agent.py` | Liveness agent. One per Pi, the only thing that reports device status. It registers nothing and reads no config. |
+| `device_agent.py` | Liveness agent. One per Pi, the only thing that reports device status. Also registers the Pi's own location and name from `config_device.txt`. |
+| `config_device.txt` | Where this Pi itself sits (`Location`) and an optional `Name` for the Devices list. Not where its sensors or actuators are: those have their own configs. Optional. |
 | `sync_clock.py` | Steps the system clock from the backend PC once at boot, as root, before anything is scheduled. |
 | `deploy/` | systemd units (`device-agent.service`, `sensor-timesync.service`) and the optional `010-timesync-sudoers` drop-in. |
 | `networkList.txt` | Candidate backend addresses, tried in order. |

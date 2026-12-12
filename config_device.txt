@@ -1,0 +1,16 @@
+# This Pi itself: where the box sits and what to call it. Read by
+# device_agent.py. Same format as the other configs: `key: value`, one per
+# line. Blank lines and # comments are ignored.
+#
+# NOT where its sensors, mister or fan are. Each of those has its own Location
+# in its own config, because one Pi can serve several places.
+#
+# Left empty, the Pi still works and still reports online/offline. Its
+# location on the dashboard just stays blank.
+#
+# After a change:  sudo systemctl restart device-agent
+Location:
+
+# Optional. Shown in the Devices list in place of the device UUID. Leaving it
+# empty keeps whatever name the database already has.
+Name:

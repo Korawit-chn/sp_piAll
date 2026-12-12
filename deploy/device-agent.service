@@ -6,9 +6,10 @@
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now device-agent
 #
-# It registers nothing. A heartbeat for a UUID that no sensor or actuator client
-# has registered is rejected by the backend, and the agent simply retries - so
-# starting this before or after the other services makes no difference.
+# It registers the Pi itself when config_device.txt names a Location. Without
+# one, heartbeats are refused until a sensor or actuator client on this Pi
+# registers, and the agent simply retries - so starting this before or after the
+# other services makes no difference.
 Description=Device status agent (heartbeat + clock)
 After=network.target sensor-timesync.service
 Wants=sensor-timesync.service
