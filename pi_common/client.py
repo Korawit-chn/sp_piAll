@@ -113,6 +113,7 @@ class BackendClient:
 
         self._base_url = None
         self._sensor_id = None
+        self._refusal = None        # last registration refusal printed
         self._schedule = None       # (period_seconds, effective_from_epoch)
         self._send_seconds = DEFAULT_SEND_SECONDS
         self._batch_supported = True
@@ -289,7 +290,22 @@ class BackendClient:
             r = self._session.post(
                 f"{base_url}/api/registerSensor", json=self.config, timeout=5
             )
+
+            if r.status_code == 409:
+                # This UID may not be used here: another Pi is sending with it,
+                # or it belongs to another type. Nothing is lost - readings
+                # stay in the cache and this asks again every cycle - so it is
+                # said once, not once a minute.
+                message = r.json().get("message") or r.text[:200]
+
+                if message != self._refusal:
+                    self._refusal = message
+                    print(f"[{self.stream}] NOT registered: {message}. "
+                          f"Readings are kept on this Pi")
+                return
+
             r.raise_for_status()
+            self._refusal = None
             sensor_id = r.json().get("sensorID")
 
             if sensor_id:
@@ -525,7 +541,11 @@ class BackendClient:
         try:
             r = self._session.post(
                 f"{base_url}/api/sensorLogBatch",
-                json={"rows": payloads},
+                # With the Pi's own UUID, so the backend can tell when this
+                # sensor was taken over by another Pi while this one was cut
+                # off, and answer 409 instead of mixing the two.
+                json={"deviceUUID": self.config.get("deviceUUID"),
+                      "rows": payloads},
                 timeout=30,
             )
 

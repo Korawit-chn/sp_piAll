@@ -22,6 +22,9 @@ def vpd_kpa(temperature, humidity):
     dashboard has always plotted. A leaf transpiring in sun sits below air
     temperature and its true VPD is lower; correcting for that needs a leaf
     temperature nothing here measures.
+
+    The backend has the same formula in dashboard/backend/offsets.js, for a
+    sensor with an offset. Change one and you have to change the other.
     """
     saturation = 0.6108 * math.exp((17.27 * temperature) / (temperature + 237.3))
 

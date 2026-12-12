@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from .identity import get_device_uuid
+from .identity import get_device_uuid, get_sensor_uid
 
 
 def parse_text_config(text):
@@ -88,9 +88,9 @@ def to_number(value, fallback):
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# One UUID per physical Pi, deliberately shared between dht22.py and C5A.py:
-# the backend identifies a sensor by (deviceUUID, type, location), so the same
-# UUID with different types registers as different sensors.
+# One UUID per physical Pi, deliberately shared between dht22.py and C5A.py.
+# What tells the sensors on it apart is the UID in each one's own config file -
+# see identity.get_sensor_uid().
 UUID_FILE = Path(os.environ.get("SENSOR_UUID_FILE", BASE_DIR / "device_uuid.txt"))
 
 # config.txt is per-sensor, and WHICH file a script reads is declared by the
@@ -124,16 +124,22 @@ DEFAULT_CLEANUP_DAYS = 1
 
 
 def source_key(config):
-    """Stable LOCAL identity of one sensor: "type|location".
+    """Stable LOCAL identity of one sensor's readings: "uid|location".
 
-    The two fields that, with the device UUID, are `uq_sensor_identity` in the
-    database - so two sensors that would collide here are already the same row
-    in `Sensor` and are not a configuration that means anything.
+    The UID is what keeps two sensors of the same type at the same location
+    apart. The location is there for a sensor that is moved: a reading taken at
+    the old one must not be uploaded as if it came from the new one.
 
-    Local is the whole point. It comes from config.txt, so it survives being
-    pointed at a different backend, which the server's numeric sensorID does
-    not. cache.get_unsent() filters on it; see the reasoning there.
+    Local is the whole point. It comes from the config file, so it survives
+    being pointed at a different backend, which the server's numeric sensorID
+    does not. cache.get_unsent() filters on it; see the reasoning there.
     """
+    return f"{config['sensorUUID']}|{config['locationName']}"
+
+
+def legacy_source_key(config):
+    """What source_key() was before sensors had a UID: "type|location". Only
+    for cache.claim_rows(), which hands over rows still waiting under it."""
     return f"{config['sensorType']}|{config['locationName']}"
 
 
@@ -195,6 +201,7 @@ def readConfig(filename=None):
 
     return {
         "deviceUUID": get_device_uuid(UUID_FILE),
+        "sensorUUID": get_sensor_uid(path, load_config_data),
         "sensorType": sensor_type,
         "locationName": location,
         "gpio": gpio,

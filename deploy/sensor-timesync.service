@@ -4,7 +4,7 @@
 Description=Set system clock from the dashboard backend
 After=network-online.target
 Wants=network-online.target
-Before=sensor@.service
+Before=sensor@.service dht22@.service
 
 [Service]
 Type=oneshot

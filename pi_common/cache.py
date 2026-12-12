@@ -13,7 +13,7 @@ Two things this file has to get right beyond plain buffering:
 * **Ownership within a stream.** Two ``dht22.py`` processes on one Pi share
   this database AND the stream ``DHT``, so the stream filter alone still let
   either one drain the other's rows. ``sourceKey`` - the sensor's own
-  ``type|location`` from config.txt - narrows a drain to the rows that
+  ``uid|location`` from its config file - narrows a drain to the rows that
   process actually wrote. See ``get_unsent()``.
 * **Rows taken before the clock was synced.** Each row stores ``bootID`` and a
   ``monotonic`` value. The monotonic clock is continuous and correct-rate
@@ -64,8 +64,9 @@ EXTRA_COLUMNS = (
     # RTT of the clock sync in force when this reading was taken. Without it a
     # latency figure is a point value; with it the report can carry error bars.
     ("syncRttMs", "INTEGER"),
-    # Which sensor on this Pi wrote the row: "type|location", taken from
-    # config.txt. LOCAL identity, deliberately not the server's sensorID - it
+    # Which sensor on this Pi wrote the row: "uid|location", taken from its
+    # config file ("type|location" before sensors had a UID; see claim_rows()).
+    # LOCAL identity, deliberately not the server's sensorID - it
     # is the same before and after a database swap, so it stays valid when the
     # numeric ID does not. See get_unsent().
     ("sourceKey", "TEXT"),
@@ -186,6 +187,29 @@ def save_reading(timestamp, temperature, humidity, vpd, windspeed=None,
             ),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def claim_rows(stream, old_key, new_key):
+    """Hand rows still waiting under `old_key` to `new_key`. Returns how many.
+
+    For the update that gave sensors a UID: a Pi updated while it was offline
+    holds readings tagged "type|location", which nothing would ever drain
+    again. They were all written by the one sensor of that type at that
+    location there could be before the update, so the first sensor to start
+    there takes them - the same rule by which the backend gives its existing
+    sensorID to the first UID that registers.
+    """
+    conn = _connect()
+    try:
+        claimed = conn.execute(
+            "UPDATE SensorLog SET sourceKey = ? "
+            "WHERE uploaded = 0 AND stream = ? AND sourceKey = ?",
+            (new_key, stream, old_key),
+        ).rowcount
+        conn.commit()
+        return claimed
     finally:
         conn.close()
 

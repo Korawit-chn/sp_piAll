@@ -27,8 +27,14 @@ loop is shared, the policy is not.
 """
 
 import signal
+import sys
 import threading
 import time
+
+try:
+    import fcntl
+except ImportError:          # not Linux: a bench run on the PC, one process
+    fcntl = None
 
 from . import cache
 from . import config as configlib
@@ -39,6 +45,9 @@ from .scheduler import TickScheduler
 # Fraction of the period a read is allowed to spend before it has to give up.
 # Leaves the rest of the tick for the cache write and the next tick's setup.
 RETRY_BUDGET_FRACTION = 0.6
+
+# How often a script waiting for another one's UID looks again.
+LOCK_RETRY_SECONDS = 5
 
 # The three fields every sensor produces. Anything else in a sample dict is
 # passed to cache.save_reading() as a keyword, which is how the C5A adds
@@ -118,6 +127,51 @@ class SamplingLoop:
 
         signal.signal(signal.SIGTERM, self._handle_stop)
         signal.signal(signal.SIGINT, self._handle_stop)
+
+        self._lock_file = None
+        self._take_uid_lock()
+
+        claimed = cache.claim_rows(stream, configlib.legacy_source_key(self.config),
+                                   self.client.source_key)
+        if claimed:
+            print(f"[cache] {claimed} waiting reading(s) from before the sensor "
+                  f"UID now belong to {self.config['sensorUUID']}")
+
+    def _take_uid_lock(self):
+        """Wait until no other script on this Pi is using this sensor's UID.
+
+        Two scripts with one UID are one sensor to the backend: it keeps one
+        reading per tick and drops the other without an error. The usual cause
+        is a config file copied for a second sensor with its UID line still in
+        it, so the message says what to do about that.
+
+        Waits rather than exits: systemd would restart it every 5 s and repeat
+        the message each time. The lock is the kernel's, so it goes with the
+        process however that ends and cannot be left behind.
+        """
+        if fcntl is None:
+            return
+
+        uid = self.config["sensorUUID"]
+        self._lock_file = open(configlib.BASE_DIR / f".sensor_{uid}.lock", "a")
+        warned = False
+
+        while True:
+            try:
+                fcntl.flock(self._lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except BlockingIOError:
+                pass
+
+            if not warned:
+                print(f"[{self.stream}] NOT sampling: another script on this Pi is "
+                      f"already running with UID {uid}. If this is an extra "
+                      f"sensor, delete the UID line from its config file and "
+                      f"restart it")
+                warned = True
+
+            if self.stop_event.wait(LOCK_RETRY_SECONDS):
+                sys.exit(0)
 
     def _handle_stop(self, signum, frame):
         print("Stopping...")
